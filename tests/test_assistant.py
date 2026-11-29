@@ -316,7 +316,7 @@ class TestRouting:
             db_ops_this_turn=0,
             error=None,
         )
-        assert route_after_chat(state) == "END"
+        assert route_after_chat(state) == "response_generator"
 
     def test_route_after_chat_with_operation(self):
         from chatbot.routing import route_after_chat
@@ -345,7 +345,7 @@ class TestRouting:
             db_ops_this_turn=MAX_DB_OPS_PER_TURN,
             error=None,
         )
-        assert route_after_chat(state) == "END"
+        assert route_after_chat(state) == "response_generator"
 
     def test_route_after_reviewer_read(self):
         from chatbot.routing import route_after_reviewer

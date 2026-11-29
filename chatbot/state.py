@@ -33,7 +33,7 @@ class GraphState(TypedDict):
     # One of: pending | approved | rejected | not_required
     approval_status: Optional[str]
 
-    # Result returned after executing an operation against MongoDB
+    # Result returned after executing an operation against MongoDB (latest only)
     execution_result: Optional[Any]
 
     # Number of database operations executed in the current user turn
@@ -41,3 +41,7 @@ class GraphState(TypedDict):
 
     # Error message from validation or execution failures
     error: Optional[str]
+
+    # All {operation, result, error} records collected during the current turn.
+    # Accumulated across multiple executions; cleared by response_generator.
+    collected_results: list[dict[str, Any]]

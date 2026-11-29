@@ -15,6 +15,7 @@ from chatbot.nodes import (
     generate_explanation,
     hitl_approval,
     query_reviewer,
+    response_generator,
 )
 from chatbot.routing import (
     route_after_approval,
@@ -47,16 +48,17 @@ def build_graph():
     g.add_node("generate_explanation", generate_explanation)
     g.add_node("hitl_approval", hitl_approval)
     g.add_node("execute_mongodb", execute_mongodb)
+    g.add_node("response_generator", response_generator)
 
     # Edges
     g.add_edge(START, "db_init")
     g.add_edge("db_init", "chat_agent")
 
-    # After chat agent
+    # After chat agent: either query the DB or generate a final answer
     g.add_conditional_edges(
         "chat_agent",
         route_after_chat,
-        {"query_reviewer": "query_reviewer", "END": END},
+        {"query_reviewer": "query_reviewer", "response_generator": "response_generator"},
     )
 
     # After reviewer
@@ -78,8 +80,12 @@ def build_graph():
         {"execute_mongodb": "execute_mongodb", "chat_agent": "chat_agent"},
     )
 
-    # After execution → chat agent (may need another operation or final response)
+    # After execution → back to chat_agent so it can decide whether more
+    # queries are needed or we have enough data to answer the user.
     g.add_edge("execute_mongodb", "chat_agent")
+
+    # response_generator always ends the turn
+    g.add_edge("response_generator", END)
 
     return g.compile(checkpointer=checkpointer, interrupt_before=[])
 
@@ -89,10 +95,15 @@ chatbot = build_graph()
 
 
 def get_thread_ids() -> list[str]:
-    """Return all thread IDs stored in the checkpoint database."""
+    """Return thread IDs sorted by most-recently updated (descending)."""
     try:
         cursor = _connection.execute(
-            "SELECT DISTINCT thread_id FROM checkpoints"
+            """
+            SELECT thread_id, MAX(checkpoint_id) as last_id
+            FROM checkpoints
+            GROUP BY thread_id
+            ORDER BY last_id DESC
+            """
         )
         return [row[0] for row in cursor.fetchall()]
     except Exception:

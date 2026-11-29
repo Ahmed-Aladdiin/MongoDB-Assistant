@@ -9,9 +9,9 @@ from config.settings import MAX_DB_OPS_PER_TURN
 
 def route_after_chat(state: GraphState) -> str:
     """
-    After the Chat Agent runs, decide whether to:
-    - END                (final conversational answer)
-    - query_reviewer     (LLM proposed a database operation)
+    After the Chat Agent (planner) runs, decide whether to:
+    - query_reviewer      (LLM proposed a database operation)
+    - response_generator  (no operation needed — generate the final answer)
     """
     op = state.get("operation")
     ops_count = state.get("db_ops_this_turn") or 0
@@ -19,8 +19,8 @@ def route_after_chat(state: GraphState) -> str:
     if op and ops_count < MAX_DB_OPS_PER_TURN:
         return "query_reviewer"
 
-    # Safety cap reached or no operation
-    return "END"
+    # Safety cap reached or no operation — always go to response_generator
+    return "response_generator"
 
 
 def route_after_reviewer(state: GraphState) -> str:
