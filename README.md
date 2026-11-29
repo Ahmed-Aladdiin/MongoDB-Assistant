@@ -12,8 +12,8 @@ flowchart TD
     START --> db_init
     db_init --> chat_agent
 
-    chat_agent -->|"final answer"| END
     chat_agent -->|"operation generated"| query_reviewer
+    chat_agent -->|"generate answer"| response_generator
 
     query_reviewer -->|"invalid"| chat_agent
     query_reviewer -->|"read op"| execute_mongodb
@@ -25,6 +25,8 @@ flowchart TD
     hitl_approval -->|"rejected"| chat_agent
 
     execute_mongodb --> chat_agent
+
+    response_generator -->|"final answer"| END
 ```
 
 ### Nodes
@@ -32,7 +34,8 @@ flowchart TD
 | Node | Responsibility |
 |---|---|
 | `db_init` | Connects to MongoDB, infers collection schemas, caches context in state |
-| `chat_agent` | Understands user messages, generates MongoDB operations or final answers |
+| `chat_agent` | Understands user messages, generates MongoDB operations |
+| `response_generator` | Generate the final human readable response |
 | `query_reviewer` | Deterministic validation — collection exists, operation on allowlist, no forbidden operators, non-empty filters for modifying ops |
 | `generate_explanation` | Produces a plain-language explanation of a write op for the user |
 | `hitl_approval` | Uses LangGraph `interrupt()` to pause and wait for user approval |
